@@ -360,6 +360,10 @@ something local checks didn't:
   cancel superseded runs for the same PR (`concurrency` with
   `cancel-in-progress`), filter on the paths the checks cover, cache
   dependencies, one job where possible and no matrix unless needed.
+  Include the `edited` PR event, run only when the base changed
+  (`github.event.changes.base`), with its own concurrency group: changing
+  a PR's base fires only `edited`, so without it a retargeted stacked PR
+  gets no run when the repo merges with merge commits
   Deploys to shared environments are a manual workflow the user runs, not
   a side effect of merging, unless the user asks otherwise
 - **Don't re-run to check.** A red CI run on a PR goes back to step 6 with
