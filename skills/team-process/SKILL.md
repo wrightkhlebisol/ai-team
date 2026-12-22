@@ -100,7 +100,8 @@ address. QA prompts also state the QA mode (see QA mode).
     base branch. The PR body links the issue (`Closes <tracker>#<n>` when
     the repo is not the tracker, else `Closes #<n>`) and the issue's other
     PRs. Label `ready-for-review`. The issue closes when its PR merges.
-    The user merges; agents never merge.
+    The user merges; agents never merge. Push and open PRs within the CI
+    budget (see CI budget).
 11. **Clean up** after merge: `git -C <repo> worktree remove <path>`.
 
 `--auto` skips the two checkpoints, never the 2-round cap or `needs-human`.
@@ -228,6 +229,8 @@ Each project using this team declares, in its root `CLAUDE.md` under a
 - Design system: where it lives (README first), if the project has UI
 - Test environment: how features are tested locally (emulators, local
   servers, seeded data), and on which ports
+- CI (optional): what runs CI (e.g. PRs into the base branch only), the
+  minutes budget if the plan has one, and who may run deploy workflows
 - Resource budget (optional): the share of free CPU/RAM agents may use
   (default 50%) or an absolute target for the whole machine,
   a costs file for `capacity.sh` with measured profiles for this project,
@@ -324,6 +327,44 @@ as many as the resource budget admits (see Resource budget).
   the owner merges
 - **Checkpoints don't block others.** While one issue waits for the user at
   a checkpoint, keep the other in-flight issues moving
+
+## CI budget
+
+Hosted CI minutes cost money or run out (private repos on free plans get a
+monthly allowance). Every push to a branch with an open PR is a CI run, so
+the loop pushes as rarely as it can and lets CI run only where it adds
+something local checks didn't:
+
+- **Push once per PR.** Build, QA and review run on local commits. The
+  branch is pushed when its PR opens (step 10), not after each commit or
+  round
+- **Batch later pushes.** After a PR is open, collect every change for it
+  (fix rounds, the user's review comments, a rebase) and push them
+  together, once QA and review pass on the result. Never push work in
+  progress to an open PR
+- **Batch PRs in a wave.** When several issues of a wave reach step 10 close
+  together, open their PRs in one go instead of drip-feeding pushes as each
+  finishes. Small issues that touch the same files and are approved
+  together may share one branch and one PR, when the user agrees; the PR
+  body then lists every issue it closes
+- **Stacks run CI once.** A stacked PR (base is another feature branch)
+  doesn't need CI of its own: the project's CI should run only on PRs into
+  the base branch, and a stacked PR gets its run when it is retargeted.
+  Retarget all PRs of a stack in one sitting after the parent merges, and
+  rebase before retargeting so each gets one run, not two
+- **Draft while waiting.** A PR that waits on a person (a `needs-human`
+  question, a parent PR) can be a draft if the project's CI skips drafts;
+  mark it ready when it is
+- **Setting up CI.** When an issue adds or changes CI, keep runs cheap:
+  trigger on PRs into the base branch and pushes to it only, skip drafts,
+  cancel superseded runs for the same PR (`concurrency` with
+  `cancel-in-progress`), filter on the paths the checks cover, cache
+  dependencies, one job where possible and no matrix unless needed.
+  Deploys to shared environments are a manual workflow the user runs, not
+  a side effect of merging, unless the user asks otherwise
+- **Don't re-run to check.** A red CI run on a PR goes back to step 6 with
+  the log like a QA FAIL. Reproduce it locally before pushing the fix,
+  rather than pushing guesses to see if CI turns green
 
 ## Resource budget
 

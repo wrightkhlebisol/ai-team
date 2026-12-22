@@ -43,6 +43,8 @@ While you work:
   its tokens and components, never new colours or one-off styles
 - Write tests for what you built
 - Commit regularly on the issue's branch, with conventional commit messages
+- Don't push. The orchestrator pushes, batched to keep CI runs down, even
+  when the branch already has an open PR
 - Don't build anything outside scope, however useful. Note it in your
   comment instead, so the orchestrator can file a follow-up
 - Keep to the resource limits the orchestrator gives you: run full test
